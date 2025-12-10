@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Climate Simulation Project{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<div class="hero-section text-center py-5 mb-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <h1 class="display-4 fw-bold text-primary mb-4">
+                    <i class="fas fa-globe-americas me-3"></i>
+                    Climate Change Impact Simulation
+                </h1>
+                <p class="lead mb-4">
+                    Advanced simulation-based modeling to predict and visualize climate change impacts 
+                    using Cellular Automata, Agent-Based Models, and Monte Carlo methods.
+                </p>
+                <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                    <a href="{{ url_for('simulation') }}" class="btn btn-primary btn-lg px-4 me-md-2">
+                        <i class="fas fa-play me-2"></i>Start Simulation
+                    </a>
+                    <a href="{{ url_for('data_upload') }}" class="btn btn-outline-primary btn-lg px-4">
+                        <i class="fas fa-upload me-2"></i>Upload Data
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Features Section -->
+<div class="container mb-5">
+    <div class="row">
+        <div class="col-12 text-center mb-5">
+            <h2 class="display-6 fw-bold">Simulation Methods</h2>
+            <p class="text-muted">Choose from advanced algorithmic approaches to model climate change</p>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <!-- Cellular Automata -->
+        <div class="col-lg-4">
+            <div class="card h-100 feature-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-th text-primary fa-2x"></i>
+                    </div>
+                    <h4 class="card-title">Cellular Automata</h4>
+                    <p class="card-text">
+                        Model local climate interactions through grid-based systems where each cell represents 
+                        a geographic region with evolving climate properties.
+                    </p>
+                    <ul class="list-unstyled text-start">
+                        <li><i class="fas fa-check text-success me-2"></i>Local climate interactions</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Temperature diffusion</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Deforestation spread</li>
+                        <li><i class="fas fa-check text-success me-2"></i>CO₂ concentration dynamics</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Agent-Based Model -->
+        <div class="col-lg-4">
+            <div class="card h-100 feature-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-users text-success fa-2x"></i>
+                    </div>
+                    <h4 class="card-title">Agent-Based Model</h4>
+                    <p class="card-text">
+                        Simulate interactions between humans, animals, and ecosystems. Model complex behavioral 
+                        patterns and environmental responses.
+                    </p>
+                    <ul class="list-unstyled text-start">
+                        <li><i class="fas fa-check text-success me-2"></i>Human activities & emissions</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Animal migration patterns</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Ecosystem dynamics</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Technology adaptation</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Monte Carlo -->
+        <div class="col-lg-4">
+            <div class="card h-100 feature-card">
+                <div class="card-body text-center p-4">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-chart-line text-warning fa-2x"></i>
+                    </div>
+                    <h4 class="card-title">Monte Carlo</h4>
+                    <p class="card-text">
+                        Quantify uncertainty in climate predictions using probabilistic methods. 
+                        Generate confidence intervals and risk assessments.
+                    </p>
+                    <ul class="list-unstyled text-start">
+                        <li><i class="fas fa-check text-success me-2"></i>Uncertainty quantification</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Probabilistic outcomes</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Risk assessment</li>
+                        <li><i class="fas fa-check text-success me-2"></i>Confidence intervals</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Climate Scenarios -->
+<div class="container mb-5">
+    <div class="row">
+        <div class="col-12 text-center mb-5">
+            <h2 class="display-6 fw-bold">Climate Scenarios</h2>
+            <p class="text-muted">Explore different climate change scenarios and their impacts</p>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        {% for scenario_name, scenario_data in scenarios.items() %}
+        <div class="col-lg-4">
+            <div class="card h-100 scenario-card" data-scenario="{{ scenario_name }}">
+                <div class="card-header bg-{{ 'success' if scenario_name == 'conservative' else 'warning' if scenario_name == 'moderate' else 'danger' }} text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-{{ 'leaf' if scenario_name == 'conservative' else 'exclamation-triangle' if scenario_name == 'moderate' else 'fire' }} me-2"></i>
+                        {{ scenario_name.title() }} Scenario
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="card-text">{{ scenario_data.description }}</p>
+                    <div class="scenario-params">
+                        <div class="param-item mb-2">
+                            <strong>CO₂ Increase:</strong> 
+                            <span class="badge bg-secondary">{{ "%.1f" | format(scenario_data.co2_increase_rate * 100) }}% annually</span>
+                        </div>
+                        <div class="param-item mb-2">
+                            <strong>Deforestation:</strong> 
+                            <span class="badge bg-secondary">{{ "%.1f" | format(scenario_data.deforestation_rate * 100) }}% annually</span>
+                        </div>
+                        <div class="param-item mb-2">
+                            <strong>Temperature Rise:</strong> 
+                            <span class="badge bg-secondary">{{ "%.1f" | format(scenario_data.temperature_rise) }}°C per century</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Visualization Features -->
+<div class="container mb-5">
+    <div class="row">
+        <div class="col-12 text-center mb-5">
+            <h2 class="display-6 fw-bold">Interactive Visualizations</h2>
+            <p class="text-muted">Real-time charts, maps, and 3D visualizations powered by modern web technologies</p>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="viz-feature text-center p-4">
+                <i class="fas fa-map text-primary mb-3 fa-2x"></i>
+                <h5>Heat Maps</h5>
+                <p class="text-muted">Temperature distribution and climate zones</p>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="viz-feature text-center p-4">
+                <i class="fas fa-chart-area text-success mb-3 fa-2x"></i>
+                <h5>Time Series</h5>
+                <p class="text-muted">Climate metrics evolution over time</p>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="viz-feature text-center p-4">
+                <i class="fas fa-cube text-warning mb-3 fa-2x"></i>
+                <h5>3D Surfaces</h5>
+                <p class="text-muted">Three-dimensional climate data visualization</p>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6">
+            <div class="viz-feature text-center p-4">
+                <i class="fas fa-wifi text-info mb-3 fa-2x"></i>
+                <h5>Real-time</h5>
+                <p class="text-muted">Live simulation updates via WebSocket</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Technology Stack -->
+<div class="container mb-5">
+    <div class="row">
+        <div class="col-12 text-center mb-5">
+            <h2 class="display-6 fw-bold">Technology Stack</h2>
+            <p class="text-muted">Built with modern Python and web technologies</p>
+        </div>
+    </div>
+    
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="row text-center">
+                <div class="col-lg-2 col-md-4 col-6 mb-4">
+                    <i class="fab fa-python text-primary fa-2x"></i>
+                    <small class="d-block mt-2">Python</small>
+                </div>
+                <div class="col-lg-2 col-md-4 col-6 mb-4">
+                    <i class="fas fa-flask text-success fa-2x"></i>
+                    <small class="d-block mt-2">Flask</small>
+                </div>
+                <div class="col-lg-2 col-md-4 col-6 mb-4">
+                    <i class="fas fa-chart-bar text-warning fa-2x"></i>
+                    <small class="d-block mt-2">Plotly</small>
+                </div>
+                <div class="col-lg-2 col-md-4 col-6 mb-4">
+                    <i class="fab fa-html5 text-danger fa-2x"></i>
+                    <small class="d-block mt-2">HTML5</small>
+                </div>
+                <div class="col-lg-2 col-md-4 col-6 mb-4">
+                    <i class="fab fa-js text-warning fa-2x"></i>
+                    <small class="d-block mt-2">JavaScript</small>
+                </div>
+                <div class="col-lg-2 col-md-4 col-6 mb-4">
+                    <i class="fas fa-broadcast-tower text-info fa-2x"></i>
+                    <small class="d-block mt-2">WebSocket</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Call to Action -->
+<div class="cta-section text-center py-5 mb-4">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <h2 class="display-6 fw-bold mb-4">Ready to Explore Climate Impact?</h2>
+                <p class="lead mb-4">
+                    Start running simulations to understand how different scenarios affect our planet's climate system.
+                </p>
+                <a href="{{ url_for('simulation') }}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-rocket me-2"></i>Launch Simulation
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.querySelectorAll('.scenario-card').forEach(card => {
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', function() {
+            const scenario = this.dataset.scenario;
+            window.location.href = `{{ url_for('simulation') }}?scenario=${scenario}`;
+        });
+    });
+
+    document.querySelectorAll('.feature-card').forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+            this.style.boxShadow = '0 8px 25px rgba(0,0,0,0.15)';
+        });
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+            this.style.boxShadow = '0 4px 10px rgba(0,0,0,0.1)';
+        });
+    });
+</script>
+{% endblock %}

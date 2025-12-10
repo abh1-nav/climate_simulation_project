@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+
+{% block title %}Simulation - Climate Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4">
+    <div class="row g-4">
+        
+        <!-- Sticky Simulation Controls Sidebar -->
+        <div class="col-xl-3 col-lg-4">
+            <div class="card simulation-controls-card sticky-top shadow-lg">
+                <div class="card-header bg-gradient-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-sliders-h me-2"></i>Simulation Controls
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <form id="simulationForm" novalidate>
+                        
+                        <!-- Model Type -->
+                        <div class="mb-4">
+                            <label for="simulationType" class="form-label fw-semibold">
+                                <i class="fas fa-cogs me-2 text-primary"></i>Model Type
+                            </label>
+                            <select class="form-select" id="simulationType" name="simulation_type" required>
+                                <option value="cellular_automata">Cellular Automata</option>
+                                <option value="agent_based">Agent-Based Model</option>
+                                <option value="monte_carlo">Monte Carlo</option>
+                            </select>
+                            <div class="form-text" id="simulationTypeHelp">
+                                Select the simulation algorithm to run.
+                            </div>
+                        </div>
+                        
+                        <!-- Climate Scenario -->
+                        <div class="mb-4">
+                            <label for="climateScenario" class="form-label fw-semibold">
+                                <i class="fas fa-globe-americas me-2 text-success"></i>Climate Scenario
+                            </label>
+                            <select class="form-select" id="climateScenario" name="scenario" required>
+                                {% for scenario_name, scenario_data in scenarios.items() %}
+                                <option value="{{ scenario_name }}" {% if scenario_name == 'moderate' %}selected{% endif %}>
+                                    {{ scenario_name | title }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <small id="scenarioDescription" class="form-text text-muted">
+                                {{ scenarios['moderate'].description }}
+                            </small>
+                        </div>
+                        
+                        <!-- Grid Size -->
+                        <div class="mb-4">
+                            <label for="gridSize" class="form-label fw-semibold">
+                                <i class="fas fa-th me-2 text-warning"></i>Grid Size: 
+                                <span id="gridSizeValue" class="text-primary">50</span>
+                            </label>
+                            <input type="range" class="form-range" id="gridSize" name="grid_size" 
+                                   min="20" max="100" step="10" value="50" />
+                            <small class="form-text text-muted">Larger grid = more detail (slower simulation)</small>
+                        </div>
+                        
+                        <!-- Time Steps -->
+                        <div class="mb-4">
+                            <label for="simulationSteps" class="form-label fw-semibold">
+                                <i class="fas fa-clock me-2 text-info"></i>Time Steps: 
+                                <span id="stepsValue" class="text-primary">25</span>
+                            </label>
+                            <input type="range" class="form-range" id="simulationSteps" name="steps" 
+                                   min="10" max="{{ max_steps }}" step="5" value="25" />
+                            <small class="form-text text-muted">Number of simulation iterations</small>
+                        </div>
+                        
+                        <!-- Control Buttons -->
+                        <div class="d-grid gap-3 mt-4">
+                            <button type="submit" class="btn btn-success btn-lg fw-bold" id="startSimBtn">
+                                <i class="fas fa-play me-2"></i>Start Simulation
+                            </button>
+                            <button type="button" class="btn btn-danger btn-lg fw-bold" id="stopSimBtn" disabled>
+                                <i class="fas fa-stop me-2"></i>Stop Simulation
+                            </button>
+                            <button type="button" class="btn btn-outline-primary fw-bold" id="compareBtn">
+                                <i class="fas fa-balance-scale me-2"></i>Compare Scenarios
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary fw-bold" id="exportBtn" disabled>
+                                <i class="fas fa-download me-2"></i>Export Results
+                            </button>
+                        </div>
+                        
+                        <!-- Progress Section -->
+                        <div class="mt-4" id="progressSection" style="display:none;">
+                            <label class="form-label fw-semibold">
+                                <i class="fas fa-tasks me-2 text-primary"></i>Progress
+                            </label>
+                            <div class="progress mb-2" style="height: 8px;">
+                                <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                     id="progressBar" role="progressbar" style="width: 0%"></div>
+                            </div>
+                            <small class="text-muted" id="progressText">Initializing...</small>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Visualization Area -->
+        <div class="col-xl-9 col-lg-8">
+            
+            <!-- Metrics Dashboard -->
+            <div id="metricsRow" class="row g-3 mb-4" style="display:none;">
+                <div class="col-md-3">
+                    <div class="metric-card dashboard-widget border-start-danger">
+                        <div class="metric-icon bg-danger-subtle text-danger">
+                            <i class="fas fa-thermometer-half"></i>
+                        </div>
+                        <div class="metric-content">
+                            <h6 class="text-uppercase text-muted mb-1">Temperature</h6>
+                            <h3 id="tempMetric" class="text-danger mb-0">--°C</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric-card dashboard-widget border-start-warning">
+                        <div class="metric-icon bg-warning-subtle text-warning">
+                            <i class="fas fa-smog"></i>
+                        </div>
+                        <div class="metric-content">
+                            <h6 class="text-uppercase text-muted mb-1">CO₂ Levels</h6>
+                            <h3 id="co2Metric" class="text-warning mb-0">-- ppm</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric-card dashboard-widget border-start-success">
+                        <div class="metric-icon bg-success-subtle text-success">
+                            <i class="fas fa-tree"></i>
+                        </div>
+                        <div class="metric-content">
+                            <h6 class="text-uppercase text-muted mb-1">Forest Coverage</h6>
+                            <h3 id="forestMetric" class="text-success mb-0">-- %</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="metric-card dashboard-widget border-start-info">
+                        <div class="metric-icon bg-info-subtle text-info">
+                            <i class="fas fa-seedling"></i>
+                        </div>
+                        <div class="metric-content">
+                            <h6 class="text-uppercase text-muted mb-1">Biodiversity</h6>
+                            <h3 id="biodiversityMetric" class="text-info mb-0">--</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Visualization Tabs -->
+            <div class="card visualization-card shadow-lg">
+                <div class="card-header border-bottom">
+                    <ul class="nav nav-tabs card-header-tabs" id="vizTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="realtime-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#realtime" type="button" role="tab" aria-selected="true">
+                                <i class="fas fa-eye me-2"></i>Real-time View
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="timeseries-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#timeseries" type="button" role="tab" aria-selected="false">
+                                <i class="fas fa-chart-line me-2"></i>Time Series
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="threed-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#threed" type="button" role="tab" aria-selected="false">
+                                <i class="fas fa-cube me-2"></i>3D Visualization
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="comparison-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#comparison" type="button" role="tab" aria-selected="false">
+                                <i class="fas fa-balance-scale me-2"></i>Comparison
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="card-body tab-content p-4" id="vizTabContent">
+                    <!-- Real-time Tab -->
+                    <div class="tab-pane fade show active" id="realtime" role="tabpanel">
+                        <div id="temperatureMap" class="visualization-container">
+                            <div class="text-center text-muted py-5">
+                                <i class="fas fa-map fa-4x mb-3 opacity-50"></i>
+                                <h5>Start simulation to see live data</h5>
+                                <p>Temperature distribution will appear here in real-time</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Time Series Tab -->
+                    <div class="tab-pane fade" id="timeseries" role="tabpanel">
+                        <div id="timeSeriesChart" class="visualization-container">
+                            <div class="text-center text-muted py-5">
+                                <i class="fas fa-chart-line fa-4x mb-3 opacity-50"></i>
+                                <h5>Time series charts will appear here</h5>
+                                <p>Historical data visualization after simulation completion</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 3D Tab -->
+                    <div class="tab-pane fade" id="threed" role="tabpanel">
+                        <div id="threeDVisualization" class="visualization-container">
+                            <div class="text-center text-muted py-5">
+                                <i class="fas fa-cube fa-4x mb-3 opacity-50"></i>
+                                <h5>3D surface visualization</h5>
+                                <p>Interactive 3D temperature surface will appear here</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Comparison Tab -->
+                     // Add this to your main.js or in a script tag in simulation.html
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle comparison button
+    const runComparisonBtn = document.getElementById('runComparisonBtn');
+    if (runComparisonBtn) {
+        runComparisonBtn.addEventListener('click', function() {
+            // Get selected scenarios
+            const selectedScenarios = [];
+            ['compareConservative', 'compareModerate', 'compareAggressive'].forEach(id => {
+                const checkbox = document.getElementById(id);
+                if (checkbox && checkbox.checked) {
+                    selectedScenarios.push(checkbox.value);
+                }
+            });
+
+            if (selectedScenarios.length < 2) {
+                showAlert('Please select at least 2 scenarios to compare.', 'warning');
+                return;
+            }
+
+            // Generate and display comparison
+            const scenariosData = generateSampleScenariosData();
+            const filteredData = {};
+            selectedScenarios.forEach(scenario => {
+                if (scenariosData[scenario]) {
+                    filteredData[scenario] = scenariosData[scenario];
+                }
+            });
+
+            createComparisonPlot(filteredData);
+            showAlert('Comparison generated successfully!', 'success');
+        });
+    }
+
+    // Initialize with sample data for demonstration
+    setTimeout(() => {
+        createTimeSeriesPlot('timeSeriesChart');
+        create3DSurfacePlot('threeDVisualization');
+    }, 1000);
+});
+
+                    <div class="tab-pane fade" id="comparison" role="tabpanel">
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <h6>Select Scenarios to Compare:</h6>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="compareConservative" value="conservative">
+                                    <label class="form-check-label" for="compareConservative">
+                                        <i class="fas fa-leaf text-success me-1"></i>Conservative
+                                    </label>
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="compareModerate" value="moderate" checked>
+                                    <label class="form-check-label" for="compareModerate">
+                                        <i class="fas fa-exclamation-triangle text-warning me-1"></i>Moderate
+                                    </label>
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="compareAggressive" value="aggressive">
+                                    <label class="form-check-label" for="compareAggressive">
+                                        <i class="fas fa-fire text-danger me-1"></i>Aggressive
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Comparison Settings:</h6>
+                                <div class="mb-3">
+                                    <label for="comparisonMetric" class="form-label">Metric:</label>
+                                    <select class="form-select" id="comparisonMetric">
+                                        <option value="temperature">Temperature</option>
+                                        <option value="co2_levels">CO₂ Levels</option>
+                                        <option value="forest_coverage">Forest Coverage</option>
+                                        <option value="biodiversity_index">Biodiversity</option>
+                                    </select>
+                                </div>
+                                <button class="btn btn-primary" id="runComparisonBtn">
+                                    <i class="fas fa-play me-2"></i>Run Comparison
+                                </button>
+                            </div>
+                        </div>
+                        <div id="comparisonChart" class="visualization-container">
+                            <div class="text-center text-muted py-5">
+                                <i class="fas fa-balance-scale fa-4x mb-3 opacity-50"></i>
+                                <h5>Scenario comparison</h5>
+                                <p>Select scenarios above and click "Run Comparison"</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Simulation Complete Modal -->
+<div class="modal fade" id="simulationCompleteModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-check-circle me-2"></i>Simulation Complete
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row text-center g-3">
+                    <div class="col-md-3">
+                        <div class="p-3">
+                            <h6 class="text-muted">Final Temperature</h6>
+                            <h4 class="text-danger" id="finalTemp">--°C</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3">
+                            <h6 class="text-muted">Final CO₂</h6>
+                            <h4 class="text-warning" id="finalCO2">-- ppm</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3">
+                            <h6 class="text-muted">Forest Coverage</h6>
+                            <h4 class="text-success" id="finalForest">--%</h4>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3">
+                            <h6 class="text-muted">Biodiversity</h6>
+                            <h4 class="text-info" id="finalBiodiversity">--</h4>
+                        </div>
+                    </div>
+                </div>
+                <hr>
+                <p class="text-center mb-0">
+                    The simulation has completed successfully. Explore the results in the visualization tabs.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">
+                    <i class="fas fa-chart-line me-2"></i>Explore Results
+                </button>
+                <button type="button" class="btn btn-outline-primary" id="exportFromModal">
+                    <i class="fas fa-download me-2"></i>Export Data
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Inject scenarios data for JavaScript
+    window.SCENARIOS = {{ scenarios | tojson | safe }};
+</script>
+{% endblock %}

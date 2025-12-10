@@ -1,0 +1,556 @@
+{% extends "base.html" %}
+
+{% block title %}Data Upload - Climate Simulation{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Upload Section -->
+    <div class="col-lg-4">
+        <div class="card sticky-top" style="top: 100px;">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-cloud-upload-alt me-2"></i>Upload Climate Data
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- File Upload Form -->
+                <form id="uploadForm" enctype="multipart/```m-data">
+                    <div class="mb-3">
+                        <label for="fileInput" class="form-label fw-bold">Select Data File</label>
+                        <input type="file" class="form-control" id="fileInput" name="file" 
+                               accept=".csv,.```n,.txt" required>
+                        <div class="form-text">
+                            Supported formats: CSV, JSON, TXT
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-info btn-lg" id="uploadBtn">
+                            <i class="fas fa-upload me-2"></i>Upload & Analyze
+                        </button>
+                    </div>
+                </form>
+                
+                <!-- Upload Progress -->
+                <div class="mt-3" id="uploadProgress" style="display```one;">
+                    <div class="progress">
+                        <div class="progress```r progress-bar-striped progress-bar-animated" 
+                             style="width: 100%"></div>
+                    </div>
+                    <small class="text-muted">Processing file...</small>
+                </div>
+                
+                <!-- File Information -->
+                <div class="mt-4" id="fileInfo" style="display: none;">
+                    <h6 class="fw-bold">File Information</h6>
+                    <div class="p-3 bg-light rounded">
+                        <div class="mb```>
+                            <strong```lename:</strong> <span id="```eName">-</span>
+                        </div>
+                        <div class="mb-2">
+                            <strong>File Type```strong> <span id="file```e">-</span>
+                        </div>
+                        <div class="mb-2">
+                            <strong>```s:</strong> <span id="file```s">-</span>
+                        </div>
+                        <div class="mb-2">
+                            <strong>Columns:```trong> <span id="fileColumns">-</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Climate Columns Detection -->
+                <div class="mt-3" id="climateColumns" style="display: none;">
+                    <h6 class="fw-bold">Detected Climate Data</h6>
+                    <div id="climateColumnsList" class="p```bg-light rounded">
+                        <!-- Dynamic content -->
+                    </div>
+                </div>
+                
+                <!-- Actions -->
+                <div class="mt-3" id="dataActions" style="display: none;">```                  <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-success" id="visualizeBtn">
+                            <i class="fas fa-chart-line me-2"></i>Generate Visualizations
+                        </button>
+                        <button type="button"```ass="btn btn-outline-primary" id="downloadProcessedBtn">
+                            <i class="``` fa-download me-2"></i>Download Processed Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Analysis Results -->
+    <div class="col-lg-8">
+        <!-- Welcome Message -->
+        <div id="welcomeMessage" class="text-center py-5">
+            <div class="card">
+                <div class="card-body">
+                    <i class="fas fa-database fa-4x text-info mb-4"></i>
+                    <h2 class="card-title">Climate Data Analysis</h2>
+                    <p class="card-text lead">
+                        Upload your climate datasets``` analyze and visualize trends, patterns, and anom```es.
+                        Our system supports```rious file formats and automatically detects climate-related variables.
+                    </p>
+                    
+                    <div class="row mt-4">
+                        <div class="col-md-4">
+                            <div class="```ture-item p-3">
+                                <i class="fas fa-file-csv fa-2x text-primary mb-2"></i>
+                                <h5>CSV Files</h5>
+                                <p class```ext-muted">Comma-separated values with automatic column detection</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="feature-item p-3">
+                                <i class="fas fa-file-code fa-2x text-success mb-2"></i>
+                                <h5>JSON Data</h5>
+                                <p class="text-muted">Structured JSON files with nested climate data</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="feature-item p-3">
+                                <i class="fas fa-file-alt fa-2x text-warning mb-2"></i>
+                                <h5>Text Files</h5>
+                                <p class="text-muted">Plain text files with delimited climate observations</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Data Summary -->
+        <div id="dataSummary" style```isplay: none;">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-table me-2"></i>Data Summary
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">```                      <div class="col-md-6">
+                            <h6>Numeric Columns</h6>
+                            <div id="numericColumn```mmary" class="table-responsive">
+                                <!-- Dynamic content -->
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Data Quality</h6>
+                            <div id="dataQualitySummary">
+                                <!-- Dynamic content -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sample Data Display -->
+        <div id="sampleData" style="display: none;">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa```e me-2"></i>Sample Data (First 5 Rows)
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table```riped" id="sampleDataTable">
+                            <thead i```sampleTableHead">
+                                <!-- Dynamic content -->
+                            </thead>
+                            <tbody id="sampleTableBody">
+                                <!-- Dynamic content -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Visualizations -->
+        <div id="visualizationSection" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <ul class="nav nav-tabs card-header-tabs" id="vizTabs">
+                        <li class="nav-item">
+                            <a class="nav-link active" data-bs-toggle="tab" href="#timeSeriesTab">
+                                <i class="fas fa-chart-line me-2"></i>Time Series
+                            </a>
+                        </li>
+                        <li class="nav```em">
+                            <a class="nav-link" data-bs-toggle="tab" href="#distributionTab">
+                                <i class="fas fa-chart-bar me-2"></i>Distributions
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav```nk" data-bs-toggle="tab" href="#correlationTab">
+                                <i class="fas fa-project-diagram me-2"></i>Correlations
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                
+                <div class="card-body">
+                    <div class="tab-content">
+                        <!-- Time Series Tab -->
+                        <div class="tab-pane fade show active" id="timeSeriesTab">
+                            <div id="timeSeriesViz">
+                                <!-- Dynamic visualizations -->
+                            </div>
+                        </div>
+                        
+                        <!-- Distribution Tab -->
+                        <div class="tab-pane fade" id="distributionTab">
+                            <div id="distributionViz```lass="text-center p-4">
+                                <i class="fas fa-chart-bar fa-3x text-muted mb-3"></i>
+                                <p class="text-muted">Distribution charts will appear here</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Correlation Tab -->
+                        <div class="tab-pane fade" id="correlationTab">
+                            <div id="correlationViz" class="text-center p-4">
+                                <i class="fas fa-project-diagram fa-3x text-muted mb-3"></i>
+                                <p class="text```ted">Correlation analysis will appear here</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Error Display -->
+        <div id="errorDisplay" style="display: none;">
+            <div class="alert alert-danger">
+                <h5><i class="fas fa-exclamation-triangle me-2"></i>Upload Error</h5>
+                <p id="errorMessage">An error occurred while processing your file.```>
+                <hr>
+                <p class="mb-0">
+                    <strong>Tips:</strong>
+                    <ul>
+                        <li>Ensure your file is in CSV, JSON, or TXT format</li>
+                        <li>Check that the file size is under 16MB</li>
+                        <li>Verify that the file contains valid climate data</li>
+                    </ul>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Data Processing Modal -->
+<div class="modal fade" id="processingModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body text-center py-4">
+                <div class="spinner-border text-info mb-3" style="width: 3rem; height: 3rem;"></div>
+                <h5>Processing Climate Data</h5>
+                <p class="text-muted mb-0">Analyzing your dataset and detecting climate variables...</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentDataset = null;
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        initializeUploadForm();
+    });
+    
+    function initializeUploadForm() {
+        const uploadForm = document.getElementById('uploadForm');
+        const fileInput = document.getElementById('fileInput');
+        
+        uploadForm.addEventListener('submit', handleFileUpload);
+        
+        // File input change handler
+        fileInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                // Validate file type
+                const allowedTypes = ['text/csv', 'application/json', 'text/plain'];
+                const fileExtension = file.name.split('.').pop().toLowerCase();
+                const allowedExtensions = ['csv', 'json', 'txt'];
+                
+                if (!allowedExtensions.includes(fileExtension)) {
+                    showError('Invalid file type. Please select a CSV, JSON, or TXT file.');
+                    this.value = '';
+                    return;
+                }
+                
+                // Check file size (16MB limit)
+                if (file.size > 16 * 1024 * 1024) {
+                    showError('File size too large. Please select```file smaller than 16MB.');
+                    this.value = '';
+                    return;
+                }
+                
+                // Show file info
+                updateFileInfo(file);
+            }
+        });
+    }
+    
+    function handleFileUpload(event) {
+        event.preventDefault();
+        
+        const fileInput = document.getElementById('fileInput');
+        const file = fileInput.files[0];
+        
+        if (!file) {
+            showError('Please select a file to upload.');
+            return;
+        }
+        
+        const formData = new FormData();
+        formData.append('file', file);
+        
+        // Show processing modal
+        const processingModal = new```otstrap.Modal(document.getElementById('processingModal'));
+        processingModal.show();
+        
+        // Hide previous results
+        hideAllSections();
+        
+        fetch('/api/upload_data', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            processingModal.hide();
+            
+            if (data.success) {
+                currentDataset = data;
+                displayUploadResults(data);
+            } else {
+                showError(data.error || 'An error occurred while processing the file.');
+            }
+        })
+        .catch(error => {
+            processingModal.hide();
+            showError('Network error: ' + error.message);
+        });
+    }
+    
+    function updateFileInfo(file) {
+        const fileName = document.getElementById('fileName');
+        const fileType = document.getElementByI```fileType');
+        const fileInfo = document.getElementById('fileInfo');
+        
+        fileName.textContent = file.name;
+        fileType.textContent = file.type || 'Unknown';
+        
+        fileInfo.style.display = 'block';
+    }
+    
+    function displayUploadResults(data) {
+        // Hide welcome message
+        document.getElementById('welcomeMessage').style.display = 'none';
+        
+        // Update file information
+        document.getElementById('fileName').textContent = data.filename;
+        document.getElementById('fileType').textContent = data.metadata.file_type.toUpperCase();
+        document.getElementById('fileRows').textContent = data.metadata.rows || '```';
+        document.getElementById('fileColumns').textContent = data.metadata.columns ? data.metadata.columns.length```'N/A';
+        
+        // Show file info
+        document.getElementById('fileInfo').style.display = 'block';
+        
+        // Display climate columns
+        if (data.metadata.climate_columns) {
+            displayClimateColumns(data.metadata.climate_columns);
+        }
+        
+        // Display sample data
+        if (data.sample_data) {
+            displaySampleData(data.sample_data, data.metadata.columns);
+        }
+        
+        // Display data summary
+        if (data.metadata.summary_stats) {
+            displayDataSummary(data.metadata.summary_stats);
+        }
+        
+        // Display visualizations if available
+        if (data.visualizations && data.visualizations.time_series) {
+            displayVisualizations(data.visualizations);
+        }
+        
+        // Show action buttons
+        document.getElementById('dataActions').style.display = 'block';
+        
+        // Set up action button handlers
+        setupActionButtons();
+    }
+    
+    function displayClimateColumns(climateColumns) {
+        const climateColumnsList = document.getElementById('climateColumnsList');
+        const climateColumnsSection = document.getElementById('climateColumns');
+        
+        let html = '';
+        for (const [category, columns] of Object.entries(climateColumns)) {
+            if (columns.length > 0) {
+                html += `
+                    <div class="mb-2">
+                        <strong>${category.replace('_', ' ').toUpperCase()}:</strong>
+                        <br>
+                        <small class="text-muted">${columns.join(', ')}</small>
+                    </div>
+                `;
+            }
+        }
+        
+        if (html) {
+            climateColumnsList.innerHTML = html;
+            climateColumnsSection.style.display = 'block';
+        }
+    }
+    
+    function displaySampleData(sampleData, columns) {
+        if (!Array.isArray(sampleData) || sampleData.length === 0) return;
+        
+        const tableHead = document.getElementById('sampleTableHead');
+        const tableBody = document.getElementById('sampleTableBody');
+        
+        // Create header
+        let headerHtml = '<tr>';
+        if (columns) {
+            columns.slice(0, 6).forEach(col => { // Limit to 6 columns for display
+                headerHtml += `<th>${col}</th>`;
+            });
+        } else {
+            Object.keys(sampleData[0]).slice(0, 6).forEach(key => {
+                headerHtml += `<th>${key}</th>`;
+            });
+        }
+        headerHtml += '</tr>';
+        tableHead.innerHTML = headerHtml;```      
+        // Create body
+        let bodyHtml = '';
+        sampleData.slice(0, 5).forEach(row => {
+            bodyHtml += '<tr>';
+            const keys = columns ? columns.slice(0, 6) : Object.keys(row).slice(0, 6);
+            keys.forEach(key => {
+                const value = row[key];
+                const displayValue = value !== null && value !== undefine``` 
+                    (typeof value === 'number' ? value.toFixed(2) : value.toString()) : 
+                    'N/A';
+                bodyHtml += `<td>${displayValue}</td>`;
+            });
+            bodyHtml += '</tr>';
+        });
+        tableBody.innerHTML = bodyHtml;
+        
+        document.getElementById('sampleData').style.display = 'block';
+    }
+    
+    function displayDataSummary(summaryStats) {
+        // Display numeric columns summary
+        const numericSummary = document.getElementById('numericColumnsSummary');
+        if (summaryStats.numeric_columns && summaryStats.numeric_columns.length > 0) {
+            let html = '<table class="table table-sm"><tbody>';
+            summaryStats.numeric_columns.forEach(col => {
+                html += `
+                    <tr>
+                        <td><strong>${col.name}</strong></td>
+                        <td>
+                            Mean: ${col.mean ? col.mean.toFixed(2) : 'N/A'}<br>
+                            Range: ${col.min ? col.min.toFixed(2) : 'N/A'} - ${col.max ? col.max.toFixed(2) : 'N/A'}
+                        </td>
+                    </tr>
+                `;
+            });
+            html += '</tbody></table>';
+            numericSummary.innerHTML = html;
+        }
+        
+        // Display data quality info
+        const qualitySummary = document.getElementById('dataQualitySummary');
+        let qualityHtml = `
+            <div class="mb-2">
+                <strong>Total Rows:</strong> ${summaryStats.total_rows}
+            </div>
+            <div class="mb-2">
+                <strong>Total Columns:</strong> ${summaryStats.total_columns}
+            </div>
+            <div class="mb-2">
+                <strong>Numeric Columns:</strong> ${summaryStats.numeric_columns ? summaryStats.numeric_columns.```gth : 0}
+            </div>
+        `;
+        qualitySummary.innerHTML = qualityHtml;
+        
+        document.getElementById('dataSummary').style.display = 'block';
+    }
+    
+    function displayVisualizations(visualizations) {
+        if (visualizations.time_series) {
+            document.getElementById('timeSeriesViz').innerHTML = visualizations.time_series;```          document.getElementById('visualizationSection').style.display = 'block';
+        }
+    }
+    
+    function setupActionButtons() {
+        document.getElementById('visualizeBtn').addEventListener('click', function() {
+            // Generate additional visualizations
+            if (currentDataset) {
+                generateAdditionalVisualizations();
+            }
+        });
+        
+        document.getElementById('downloadProcessedBtn').addEventListener('click', function() {
+            // Download processed data
+            if (currentDataset) {
+                downloadProcessedData();
+            }
+        });
+    }
+    
+    function generateAdditionalVisualizations```{
+        // This would trigger additional visualization```neration
+        console.log('Generating additional visualizations...');
+        // Implementation would depend on the```ecific data structure
+    }
+    
+    function downloadProcessedData() {
+        // Create and download processed data file
+        const dataStr = JSON.stringify(currentDataset, null, 2);
+        const dataBlob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(dataBlob);
+        
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `processed_${currentDataset.filename}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+    
+    function showError(message) {
+        document.getElementById('errorMessage').textContent = message;
+        document.getElementById('errorDisplay').style.display = 'block';
+        document.getElementById('welcomeMessage').style.display = 'none';
+    }
+    
+    function hideAllSections() {
+        const sections = [
+            'welcomeMessage', 'dataSummary', 'sampleData', 
+            'visualizationSection', 'errorDisplay', 'fileInfo', 
+            'climateColumns', 'dataActions'
+        ];
+        
+        sections.forEach(sectionId => {
+            const element = document.getElementById(sectionId);
+            if (element) {
+                element.style.display =```one';
+            }
+        });
+    }
+</script>
+{% endblock %}
